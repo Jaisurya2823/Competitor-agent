@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Data / output
+reports/
+eval_results/
+*.db
+*.sqlite
+
+# Dev tools
+.git/
+.gitignore
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+htmlcov/
+.coverage
+
+# Docs
+*.md
+!README.md
+
+# Local env
+.env
+.env.*
+!.env.example
+
+# Windows
+Thumbs.db
+desktop.ini

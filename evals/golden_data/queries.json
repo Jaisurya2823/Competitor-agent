@@ -1,0 +1,57 @@
+[
+  {
+    "id": "001",
+    "target": "Notion",
+    "query": "Provide a comprehensive competitor analysis of Notion including pricing, features, sentiment, and market positioning",
+    "depth": "standard",
+    "expected": {
+      "answer": "Notion is a productivity and note-taking platform with a freemium model targeting knowledge workers and teams. It competes with Confluence, Coda, and Obsidian.",
+      "must_contain": ["pricing", "freemium", "workspace", "blocks"],
+      "min_sources": 10
+    }
+  },
+  {
+    "id": "002",
+    "target": "Linear",
+    "query": "Analyze Linear as a competitor to our project management tool. Focus on pricing and feature gaps.",
+    "depth": "standard",
+    "expected": {
+      "answer": "Linear is a project management tool focused on software teams with a clean UI and fast performance. It uses per-seat pricing.",
+      "must_contain": ["pricing", "issues", "cycles", "roadmap"],
+      "min_sources": 8
+    }
+  },
+  {
+    "id": "003",
+    "target": "Vercel",
+    "query": "Analyze Vercel's competitive position, pricing strategy, and customer sentiment",
+    "depth": "deep",
+    "expected": {
+      "answer": "Vercel is a frontend deployment platform built around Next.js with usage-based pricing targeting frontend developers.",
+      "must_contain": ["deployment", "Next.js", "pricing", "serverless"],
+      "min_sources": 12
+    }
+  },
+  {
+    "id": "004",
+    "target": "Figma",
+    "query": "Competitor analysis of Figma including pricing changes, Adobe acquisition impact, and feature gaps",
+    "depth": "standard",
+    "expected": {
+      "answer": "Figma is a collaborative design tool with per-seat pricing. The failed Adobe acquisition and pricing changes in 2024 generated significant user backlash.",
+      "must_contain": ["pricing", "design", "Adobe", "collaborative"],
+      "min_sources": 10
+    }
+  },
+  {
+    "id": "005",
+    "target": "Intercom",
+    "query": "Analyze Intercom's customer support product, pricing model, and competitive strengths and weaknesses",
+    "depth": "standard",
+    "expected": {
+      "answer": "Intercom is a customer messaging platform with AI-powered support features. It uses usage-based pricing based on seats and conversations.",
+      "must_contain": ["pricing", "customer support", "AI", "chat"],
+      "min_sources": 8
+    }
+  }
+]

@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Competitor analysis agent dashboard. Run AI-powered competitive intelligence on any company. Shows SWOT analysis, pricing tiers, customer sentiment, market positioning and feature gaps. Submit analysis jobs, track progress, view structured reports.">
+<title>CompetitorAgent — AI Competitive Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* ── Design tokens ── */
+:root {
+  --bg:         #0D1117;
+  --surface:    #161B22;
+  --surface2:   #1C2128;
+  --surface3:   #21262D;
+  --border:     #30363D;
+  --border2:    #3D444D;
+  --text:       #E6EDF3;
+  --muted:      #7D8590;
+  --dim:        #484F58;
+  --accent:     #2F81F7;
+  --accent-h:   #58A6FF;
+  --accent-dim: rgba(47,129,247,.12);
+  --green:      #3FB950;
+  --green-dim:  rgba(63,185,80,.12);
+  --amber:      #D29922;
+  --amber-dim:  rgba(210,153,34,.12);
+  --red:        #F85149;
+  --red-dim:    rgba(248,81,73,.12);
+  --purple:     #BC8CFF;
+  --purple-dim: rgba(188,140,255,.12);
+  --teal:       #39D353;
+  --mono:       'JetBrains Mono', monospace;
+  --sans:       'Inter', system-ui, sans-serif;
+  --r:          4px;
+  --r2:         6px;
+  color-scheme: dark;
+}
+
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; overflow: hidden; }
+
+/* ── Layout ── */
+.app { display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 48px 1fr; height: 100vh; }
+
+/* ── Topbar ── */
+.topbar {
+  grid-column: 1 / -1;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.topbar-logo {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 13px; font-weight: 700; letter-spacing: .02em;
+  color: var(--text);
+}
+.topbar-logo svg { color: var(--accent); }
+.topbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+.topbar-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-left: auto; }
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); }
+.status-dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.status-dot.amber { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+.api-url-badge { font-family: var(--mono); font-size: 11px; color: var(--dim); background: var(--surface3); border: 1px solid var(--border); padding: 2px 8px; border-radius: var(--r); cursor: pointer; }
+.api-url-badge:hover { border-color: var(--border2); color: var(--muted); }
+
+/* ── Sidebar ── */
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  padding: 12px 0;
+  overflow-y: auto;
+}
+.nav-section { padding: 0 12px 4px; margin-top: 8px; }
+.nav-label { font-size: 10px; font-weight: 600; letter-spacing: .08em; color: var(--dim); text-transform: uppercase; padding: 0 8px 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 7px 8px; border-radius: var(--r); cursor: pointer;
+  font-size: 13px; color: var(--muted); border: 1px solid transparent;
+  transition: color .15s, background .15s;
+  user-select: none;
+}
+.nav-item:hover { color: var(--text); background: var(--surface3); }
+.nav-item.active { color: var(--text); background: var(--accent-dim); border-color: rgba(47,129,247,.25); }
+.nav-item.active svg { color: var(--accent); }
+.nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+.nav-badge { margin-left: auto; font-size: 10px; font-family: var(--mono); background: var(--surface3); border: 1px solid var(--border); padding: 1px 6px; border-radius: 10px; color: var(--muted); }
+.sidebar-footer { margin-top: auto; padding: 12px; border-top: 1px solid var(--border); }
+.health-row { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); }
+.health-row .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Main content ── */
+.main { overflow-y: auto; display: flex; flex-direction: column; }
+.page { display: none; flex-direction: column; flex: 1; padding: 24px; gap: 20px; }
+.page.active { display: flex; }
+
+/* ── Page header ── */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.page-title { font-size: 20px; font-weight: 700; color: var(--text); }
+.page-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: var(--r); font: 500 13px var(--sans);
+  border: 1px solid transparent; cursor: pointer; transition: all .15s;
+  white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-h); border-color: var(--accent-h); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+.btn-ghost:hover { color: var(--text); border-color: var(--border2); background: var(--surface3); }
+.btn-danger { background: var(--red-dim); color: var(--red); border-color: rgba(248,81,73,.3); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+
+/* ── Form elements ── */
+.form-row { display: flex; flex-direction: column; gap: 6px; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--muted); }
+.form-input, .form-select, .form-textarea {
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--text); font: 13px var(--sans); border-radius: var(--r);
+  padding: 8px 12px; outline: none; width: 100%;
+  transition: border-color .15s;
+}
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
+}
+.form-textarea { resize: vertical; min-height: 72px; }
+.form-select { appearance: none; cursor: pointer; }
+.form-hint { font-size: 11px; color: var(--dim); }
+
+/* ── Analyze form card ── */
+.analyze-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 20px; display: flex; flex-direction: column; gap: 16px;
+}
+.analyze-grid { display: grid; grid-template-columns: 1fr 1fr 160px auto; gap: 12px; align-items: end; }
+@media (max-width: 800px) { .analyze-grid { grid-template-columns: 1fr; } }
+
+/* ── Stats row ── */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+@media (max-width: 700px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r2); padding: 14px 16px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.stat-label { font-size: 11px; color: var(--muted); font-weight: 500; }
+.stat-value { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--text); }
+.stat-sub { font-size: 11px; color: var(--dim); }
+
+/* ── Jobs table ── */
+.table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); overflow: hidden; }
+.table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); }
+.table-title { font-size: 13px; font-weight: 600; }
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 10px 16px; border-bottom: 1px solid var(--border); letter-spacing: .04em; white-space: nowrap; }
+.table td { padding: 11px 16px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+.table tr:last-child td { border-bottom: none; }
+.table tr:hover td { background: var(--surface2); }
+.table td .mono { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* ── Status badges ── */
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 11px; font-weight: 600; padding: 2px 8px;
+  border-radius: 10px; white-space: nowrap;
+}
+.badge-pending  { background: var(--surface3); color: var(--muted); border: 1px solid var(--border); }
+.badge-running  { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(210,153,34,.3); }
+.badge-completed{ background: var(--green-dim);  color: var(--green); border: 1px solid rgba(63,185,80,.3); }
+.badge-failed   { background: var(--red-dim);    color: var(--red);   border: 1px solid rgba(248,81,73,.3); }
+.badge-pulse { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.4s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.35} }
+
+/* ── Report view ── */
+.report-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .report-layout { grid-template-columns: 1fr; } }
+.report-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r2); overflow: hidden;
+}
+.report-card-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.report-card-icon { font-size: 16px; }
+.report-card-title { font-size: 13px; font-weight: 600; }
+.report-card-body { padding: 16px; }
+.report-card.full { grid-column: 1 / -1; }
+
+/* ── SWOT grid ── */
+.swot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.swot-cell { padding: 12px; border-radius: var(--r); }
+.swot-cell.s { background: var(--green-dim); border: 1px solid rgba(63,185,80,.2); }
+.swot-cell.w { background: var(--red-dim); border: 1px solid rgba(248,81,73,.2); }
+.swot-cell.o { background: var(--accent-dim); border: 1px solid rgba(47,129,247,.2); }
+.swot-cell.t { background: var(--amber-dim); border: 1px solid rgba(210,153,34,.2); }
+.swot-label { font-size: 10px; font-weight: 700; letter-spacing: .06em; margin-bottom: 8px; }
+.swot-cell.s .swot-label { color: var(--green); }
+.swot-cell.w .swot-label { color: var(--red); }
+.swot-cell.o .swot-label { color: var(--accent-h); }
+.swot-cell.t .swot-label { color: var(--amber); }
+.swot-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+.swot-list li { font-size: 12px; color: var(--text); line-height: 1.4; padding-left: 12px; position: relative; }
+.swot-list li::before { content: ''; position: absolute; left: 0; top: 7px; width: 5px; height: 1px; background: currentColor; opacity: .5; }
+
+/* ── Pricing tiers ── */
+.tier-row { display: flex; flex-direction: column; gap: 8px; }
+.tier-item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r); }
+.tier-name { font-size: 13px; font-weight: 600; }
+.tier-price { font-family: var(--mono); font-size: 16px; font-weight: 700; color: var(--accent-h); }
+.tier-period { font-size: 11px; color: var(--muted); }
+.tier-features { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tier-feat-tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: var(--surface3); color: var(--muted); border: 1px solid var(--border); }
+
+/* ── Sentiment bar ── */
+.sentiment-score { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.sentiment-num { font-family: var(--mono); font-size: 32px; font-weight: 700; }
+.sentiment-bar-wrap { flex: 1; height: 6px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.sentiment-bar { height: 100%; border-radius: 3px; transition: width .6s ease; }
+.theme-row { display: flex; flex-direction: column; gap: 6px; }
+.theme-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.theme-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* ── Feature gaps ── */
+.gap-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.gap-item:last-child { border-bottom: none; }
+.gap-priority { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
+.gap-priority.high   { background: var(--red-dim);    color: var(--red); }
+.gap-priority.medium { background: var(--amber-dim);  color: var(--amber); }
+.gap-priority.low    { background: var(--green-dim);  color: var(--green); }
+.gap-name { font-size: 13px; font-weight: 500; }
+.gap-evidence { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.gap-has { font-size: 11px; margin-left: auto; flex-shrink: 0; }
+
+/* ── Metric bars (quality) ── */
+.metric-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.metric-label { font-size: 12px; color: var(--muted); width: 140px; flex-shrink: 0; }
+.metric-bar-wrap { flex: 1; height: 5px; background: var(--surface3); border-radius: 3px; overflow: hidden; }
+.metric-bar { height: 100%; border-radius: 3px; }
+.metric-val { font-family: var(--mono); font-size: 12px; color: var(--text); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* ── Sources list ── */
+.source-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.source-item:last-child { border-bottom: none; }
+.source-type { font-size: 10px; padding: 1px 7px; border-radius: 10px; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
+.st-web     { background: var(--accent-dim);  color: var(--accent-h); }
+.st-scrape  { background: var(--purple-dim);  color: var(--purple); }
+.st-news    { background: var(--amber-dim);   color: var(--amber); }
+.st-social  { background: var(--green-dim);   color: var(--green); }
+.st-finance { background: var(--red-dim);     color: var(--red); }
+.source-url { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-url a { color: var(--accent-h); text-decoration: none; }
+.source-url a:hover { text-decoration: underline; }
+
+/* ── Empty state ── */
+.empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 48px; color: var(--muted); text-align: center; }
+.empty-icon { font-size: 32px; opacity: .4; }
+.empty-title { font-size: 14px; font-weight: 600; color: var(--text); }
+.empty-sub { font-size: 12px; max-width: 280px; }
+
+/* ── Toast ── */
+.toast-container { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 100; }
+.toast {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--r2); padding: 10px 16px;
+  font-size: 13px; color: var(--text);
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+  animation: slideIn .2s ease;
+  display: flex; align-items: center; gap: 8px;
+  max-width: 320px;
+}
+.toast.success { border-left: 3px solid var(--green); }
+.toast.error   { border-left: 3px solid var(--red); }
+.toast.info    { border-left: 3px solid var(--accent); }
+@keyframes slideIn { from { transform: translateX(20px); opacity:0; } to { transform: translateX(0); opacity:1; } }
+
+/* ── Progress/spinner ── */
+.spinner { width: 16px; height: 16px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Modal ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; opacity:0; pointer-events:none; transition: opacity .2s; }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--r2); max-width: 560px; width: 100%; max-height: 85vh; overflow-y: auto; }
+.modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 18px; line-height: 1; padding: 2px; }
+.modal-close:hover { color: var(--text); }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.modal-footer { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--dim); }
+
+/* ── Confidence ring ── */
+.conf-ring { position: relative; width: 64px; height: 64px; flex-shrink:0; }
+.conf-ring svg { transform: rotate(-90deg); }
+.conf-ring .ring-bg  { fill: none; stroke: var(--surface3); stroke-width: 6; }
+.conf-ring .ring-val { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .6s ease; }
+.conf-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+
+/* ── Tab bar ── */
+.tab-bar { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+.tab { padding: 8px 14px; font-size: 13px; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent-h); border-bottom-color: var(--accent); }
+
+/* ── Report top bar ── */
+.report-topbar { display: flex; align-items: center; gap: 12px; padding: 14px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r2); }
+.report-company { font-size: 18px; font-weight: 700; }
+.report-meta { font-size: 12px; color: var(--muted); display: flex; gap: 12px; margin-left: auto; }
+.report-meta span { display: flex; align-items: center; gap: 4px; }
+
+/* ── Positioning tags ── */
+.tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { font-size: 11px; padding: 3px 10px; border-radius: 10px; background: var(--accent-dim); color: var(--accent-h); border: 1px solid rgba(47,129,247,.2); }
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-logo">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        <path d="M11 8v6M8 11h6"/>
+      </svg>
+      CompetitorAgent
+    </div>
+    <div class="topbar-sep"></div>
+    <span style="font-size:12px;color:var(--muted)">AI Competitive Intelligence</span>
+    <div class="topbar-status">
+      <div class="status-dot" id="apiDot"></div>
+      <span id="apiStatus">Connecting…</span>
+      <div class="topbar-sep"></div>
+      <div class="api-url-badge" onclick="document.getElementById('settingsModal').classList.add('open')" title="Click to change API URL">
+        <span id="apiUrlBadge">localhost:8000</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Analysis</div>
+      <div class="nav-item active" data-page="analyze" onclick="nav(this,'analyze')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        New Analysis
+      </div>
+      <div class="nav-item" data-page="jobs" onclick="nav(this,'jobs')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Jobs
+        <span class="nav-badge" id="jobsBadge">0</span>
+      </div>
+      <div class="nav-item" data-page="reports" onclick="nav(this,'reports')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14,2 14,8 20,8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10,9 9,9 8,9"/></svg>
+        Reports
+        <span class="nav-badge" id="reportsBadge">0</span>
+      </div>
+    </div>
+
+    <div class="nav-section" style="margin-top:8px">
+      <div class="nav-label">Monitor</div>
+      <div class="nav-item" data-page="dashboard" onclick="nav(this,'dashboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="health-row">
+        <div class="dot" id="dbDot" style="background:var(--dim)"></div>
+        <span style="font-size:11px;color:var(--dim)" id="dbLabel">Database</span>
+      </div>
+      <div class="health-row" style="margin-top:5px">
+        <div class="dot" id="vsDot" style="background:var(--dim)"></div>
+        <span style="font-size:11px;color:var(--dim)" id="vsLabel">Vector Store</span>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ═══ ANALYZE PAGE ═══ -->
+    <section id="page-analyze" class="page active">
+      <div class="page-header">
+        <div>
+          <div class="page-title">New Analysis</div>
+          <div class="page-sub">Run AI-powered competitive intelligence on any company</div>
+        </div>
+      </div>
+
+      <div class="analyze-card">
+        <div class="analyze-grid">
+          <div class="form-row">
+            <label class="form-label">Company Name *</label>
+            <input class="form-input" id="companyInput" placeholder="e.g. Notion, Linear, Figma" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <label class="form-label">Research Query</label>
+            <input class="form-input" id="queryInput" placeholder="Full competitor analysis" value="Full competitor analysis including pricing, SWOT, sentiment and positioning">
+          </div>
+          <div class="form-row">
+            <label class="form-label">Depth</label>
+            <select class="form-select" id="depthSelect">
+              <option value="quick">Quick (~2 min)</option>
+              <option value="standard" selected>Standard (~5 min)</option>
+              <option value="deep">Deep (~10 min)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label class="form-label">&nbsp;</label>
+            <button class="btn btn-primary" id="analyzeBtn" onclick="submitAnalysis()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+              Analyze
+            </button>
+          </div>
+        </div>
+        <div class="form-hint">Analysis runs asynchronously. You'll see it in Jobs once submitted.</div>
+      </div>
+
+      <!-- Quick start examples -->
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;font-weight:500">Quick start</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Notion')">Notion</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Linear')">Linear</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Figma')">Figma</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Vercel')">Vercel</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Intercom')">Intercom</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Slack')">Slack</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('Airtable')">Airtable</button>
+          <button class="btn btn-ghost btn-sm" onclick="quickFill('HubSpot')">HubSpot</button>
+        </div>
+      </div>
+
+      <!-- Active jobs widget -->
+      <div class="table-wrap" id="activeJobsWrap" style="display:none">
+        <div class="table-header">
+          <div class="table-title">Running Jobs</div>
+          <div class="spinner" id="runningSpinner"></div>
+        </div>
+        <table class="table" id="activeJobsTable">
+          <thead><tr>
+            <th>Company</th><th>Status</th><th>Confidence</th><th>Started</th><th></th>
+          </tr></thead>
+          <tbody id="activeJobsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ JOBS PAGE ═══ -->
+    <section id="page-jobs" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Jobs</div>
+          <div class="page-sub">All analysis jobs — running and completed</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="loadJobs()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <div class="stats-row" id="jobStats">
+        <div class="stat-card"><div class="stat-label">Total Jobs</div><div class="stat-value" id="statTotal">—</div><div class="stat-sub">all time</div></div>
+        <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value" id="statCompleted" style="color:var(--green)">—</div><div class="stat-sub">successfully</div></div>
+        <div class="stat-card"><div class="stat-label">Running</div><div class="stat-value" id="statRunning" style="color:var(--amber)">—</div><div class="stat-sub">in progress</div></div>
+        <div class="stat-card"><div class="stat-label">Avg Confidence</div><div class="stat-value" id="statConfidence" style="color:var(--accent-h)">—</div><div class="stat-sub">quality score</div></div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <div class="table-title">All Jobs</div>
+        </div>
+        <table class="table">
+          <thead><tr>
+            <th>Company</th><th>Depth</th><th>Status</th><th>Confidence</th><th>Created</th><th>Delivered</th><th></th>
+          </tr></thead>
+          <tbody id="allJobsBody">
+            <tr><td colspan="7"><div class="empty"><div class="empty-icon">📋</div><div class="empty-title">No jobs yet</div><div class="empty-sub">Submit an analysis to get started</div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ REPORTS PAGE ═══ -->
+    <section id="page-reports" class="page">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Reports</div>
+          <div class="page-sub">Completed competitor intelligence reports</div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadReports()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Refresh
+        </button>
+      </div>
+      <div id="reportsGrid" style="display:grid;gap:12px">
+        <div class="empty"><div class="empty-icon">📄</div><div class="empty-title">No reports yet</div><div class="empty-sub">Completed analyses will appear here</div></div>
+      </div>
+    </section>
+
+    <!-- ═══ DASHBOARD PAGE ═══ -->
+    <section id="page-dashboard" class="page">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+      </div>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-label">API Status</div><div class="stat-value" id="dashApiStatus" style="font-size:14px;margin-top:4px">—</div></div>
+        <div class="stat-card"><div class="stat-label">LLM Provider</div><div class="stat-value" id="dashLlm" style="font-size:14px;margin-top:4px;color:var(--accent-h)">—</div></div>
+        <div class="stat-card"><div class="stat-label">Vector Store</div><div class="stat-value" id="dashVs" style="font-size:14px;margin-top:4px;color:var(--purple)">—</div></div>
+        <div class="stat-card"><div class="stat-label">Database</div><div class="stat-value" id="dashDb" style="font-size:14px;margin-top:4px;color:var(--green)">—</div></div>
+      </div>
+      <div class="table-wrap">
+        <div class="table-header"><div class="table-title">External Services</div></div>
+        <table class="table">
+          <thead><tr><th>Service</th><th>Role</th><th>Status</th></tr></thead>
+          <tbody id="serviceTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Report modal -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal" style="max-width:860px">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Report</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+      <button class="btn btn-ghost btn-sm" id="modalJsonBtn" onclick="downloadJSON()">Export JSON</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">API Settings</div>
+      <button class="modal-close" onclick="document.getElementById('settingsModal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <label class="form-label">API Base URL</label>
+        <input class="form-input" id="apiUrlInput" placeholder="http://localhost:8000">
+        <div class="form-hint">The URL where your Competitor Agent API is running</div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('settingsModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save & Reconnect</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ── State ──
+let API = localStorage.getItem('ca_api_url') || (location.protocol.startsWith('http') ? location.origin : 'http://localhost:8000');
+let _currentReport = null;
+let _pollTimer = null;
+let _jobs = [];
+let _reports = [];
+
+// ── Init ──
+document.getElementById('apiUrlInput').value = API;
+document.getElementById('apiUrlBadge').textContent = API.replace('http://','').replace('https://','');
+checkHealth();
+loadJobs().then(renderActiveJobs).catch(() => {});
+setInterval(checkHealth, 15000);
+setInterval(pollRunningJobs, 4000);
+
+// ── Navigation ──
+function nav(el, page) {
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  if (page === 'jobs')     loadJobs();
+  if (page === 'reports')  loadReports();
+  if (page === 'dashboard') loadDashboard();
+}
+
+// ── API helpers ──
+async function apiFetch(path, opts = {}) {
+  const r = await fetch(API + path, {
+    headers: {'Content-Type':'application/json'},
+    ...opts
+  });
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+  return r.json();
+}
+
+// ── Health check ──
+async function checkHealth() {
+  try {
+    const h = await apiFetch('/health');
+    setDot('apiDot', 'green');
+    document.getElementById('apiStatus').textContent = 'API Online';
+    setDot('dbDot', 'green');
+    document.getElementById('dbLabel').textContent = h.database || 'Database';
+    setDot('vsDot', h.has_vector_store ? 'green' : 'amber');
+    document.getElementById('vsLabel').textContent = h.vector_store || 'Vector Store';
+  } catch {
+    setDot('apiDot', 'red');
+    document.getElementById('apiStatus').textContent = 'API Offline';
+    setDot('dbDot', 'red');
+    setDot('vsDot', 'red');
+  }
+}
+
+function setDot(id, color) {
+  const dot = document.getElementById(id);
+  if (!dot) return;
+  const colors = {green: 'var(--green)', amber: 'var(--amber)', red: 'var(--red)', dim: 'var(--dim)'};
+  dot.style.background = colors[color] || colors.dim;
+  dot.style.boxShadow = color !== 'dim' ? `0 0 5px ${colors[color]}` : 'none';
+}
+
+// ── Submit analysis ──
+async function submitAnalysis() {
+  const company = document.getElementById('companyInput').value.trim();
+  if (!company) { toast('Enter a company name', 'error'); return; }
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span> Submitting…';
+  try {
+    const job = await apiFetch('/api/v1/analyze', {
+      method: 'POST',
+      body: JSON.stringify({
+        target_company: company,
+        query: document.getElementById('queryInput').value || 'Full competitor analysis',
+        depth: document.getElementById('depthSelect').value,
+      })
+    });
+    toast(`Analysis started for ${company} — Job ${job.job_id.slice(0,8)}…`, 'success');
+    _jobs.unshift(job);
+    updateBadge('jobsBadge', _jobs.length);
+    showActiveJobsWidget();
+    document.getElementById('companyInput').value = '';
+  } catch(e) {
+    toast('Failed to submit: ' + e.message + '. Is the API running?', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg> Analyze`;
+  }
+}
+
+function quickFill(company) {
+  document.getElementById('companyInput').value = company;
+  document.getElementById('companyInput').focus();
+}
+
+// ── Poll running jobs ──
+async function pollRunningJobs() {
+  const running = _jobs.filter(j => ['pending','running'].includes(j.status));
+  if (!running.length) return;
+  for (const job of running) {
+    try {
+      const updated = await apiFetch(`/api/v1/status/${job.job_id}`);
+      Object.assign(job, updated);
+    } catch {}
+  }
+  renderActiveJobs();
+  if (document.getElementById('page-jobs').classList.contains('active')) { renderAllJobs(); renderJobStats(); }
+}
+
+function showActiveJobsWidget() {
+  const wrap = document.getElementById('activeJobsWrap');
+  wrap.style.display = 'block';
+  renderActiveJobs();
+}
+
+function renderActiveJobs() {
+  const active = _jobs.filter(j => ['pending','running'].includes(j.status));
+  const wrap = document.getElementById('activeJobsWrap');
+  if (!active.length) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const tbody = document.getElementById('activeJobsBody');
+  tbody.innerHTML = active.map(j => `
+    <tr>
+      <td><strong>${esc(j.target_company)}</strong></td>
+      <td>${statusBadge(j.status)}</td>
+      <td><span class="mono">${j.confidence_score != null ? (j.confidence_score*100).toFixed(0)+'%' : '—'}</span></td>
+      <td><span class="mono">${reltime(j.created_at)}</span></td>
+      <td><button class="btn btn-ghost btn-sm" onclick="viewJobStatus('${j.job_id}')">View</button></td>
+    </tr>`).join('');
+}
+
+// ── Load jobs ──
+async function loadJobs() {
+  try {
+    _jobs = await apiFetch('/api/v1/jobs?limit=100');
+    updateBadge('jobsBadge', _jobs.length);
+    renderAllJobs();
+    renderJobStats();
+    renderActiveJobs();
+  } catch (e) {
+    toast('Could not load jobs: ' + e.message, 'error');
+  }
+}
+
+function renderAllJobs() {
+  const tbody = document.getElementById('allJobsBody');
+  if (!_jobs.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">📋</div><div class="empty-title">No jobs yet</div><div class="empty-sub">Submit an analysis to get started</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = _jobs.map(j => `
+    <tr>
+      <td><strong>${esc(j.target_company)}</strong></td>
+      <td><span class="mono" style="color:var(--muted)">${esc(j.depth||'standard')}</span></td>
+      <td>${statusBadge(j.status)}</td>
+      <td><span class="mono">${j.confidence_score != null ? (j.confidence_score*100).toFixed(0)+'%' : '—'}</span></td>
+      <td><span class="mono">${reltime(j.created_at)}</span></td>
+      <td><span style="font-size:11px;color:var(--muted)">${(j.delivered_to||[]).filter(d=>d!=='none').join(', ')||'—'}</span></td>
+      <td style="white-space:nowrap">
+        ${j.status==='completed' ? `<button class="btn btn-ghost btn-sm" onclick="viewReport('${j.job_id}')">View Report</button>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="viewJobStatus('${j.job_id}')">Status</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderJobStats() {
+  const total     = _jobs.length;
+  const completed = _jobs.filter(j=>j.status==='completed').length;
+  const running   = _jobs.filter(j=>['running','pending'].includes(j.status)).length;
+  const scores    = _jobs.filter(j=>j.confidence_score>0).map(j=>j.confidence_score);
+  const avg       = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length*100).toFixed(0)+'%' : '—';
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statCompleted').textContent = completed;
+  document.getElementById('statRunning').textContent = running;
+  document.getElementById('statConfidence').textContent = avg;
+}
+
+// ── Load reports ──
+async function loadReports() {
+  try {
+    _reports = await apiFetch('/api/v1/reports?limit=50');
+    updateBadge('reportsBadge', _reports.length);
+    renderReportsGrid();
+  } catch(e) {
+    toast('Could not load reports: ' + e.message, 'error');
+  }
+}
+
+function renderReportsGrid() {
+  const grid = document.getElementById('reportsGrid');
+  if (!_reports.length) {
+    grid.innerHTML = `<div class="empty"><div class="empty-icon">📄</div><div class="empty-title">No reports yet</div><div class="empty-sub">Completed analyses appear here</div></div>`;
+    return;
+  }
+  grid.innerHTML = _reports.map((r, idx) => {
+    const d = r.report_data || {};
+    const q = r.quality_metrics || d.quality_metrics || {};
+    const conf = q.overall != null ? (q.overall*100).toFixed(0) : null;
+    const color = conf >= 75 ? 'var(--green)' : conf >= 50 ? 'var(--amber)' : 'var(--red)';
+    return `
+    <div class="table-wrap" style="cursor:pointer" onclick="openReportByIndex(${idx})">
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--border)">
+        <div style="flex:1">
+          <div style="font-size:15px;font-weight:700">${esc(d.company||r.target_company)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${reltime(r.created_at)} · ${esc(d.depth||'standard')}</div>
+        </div>
+        ${conf ? `<div style="font-family:var(--mono);font-size:18px;font-weight:700;color:${color}">${conf}%</div>` : ''}
+        <button class="btn btn-ghost btn-sm" onclick="event.stopPropagation();openReportByIndex(${idx})">Open</button>
+      </div>
+      <div style="display:flex;gap:16px;padding:10px 18px;font-size:12px;color:var(--muted)">
+        <span>📄 ${(d.summary||{}).total_sources||0} sources</span>
+        <span>🔗 ${(d.summary||{}).total_citations||0} citations</span>
+        <span>${d.swot?'✓ SWOT':''} ${d.pricing?'✓ Pricing':''} ${d.sentiment?'✓ Sentiment':''}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── View job status ──
+async function viewJobStatus(jobId) {
+  try {
+    const j = await apiFetch(`/api/v1/status/${jobId}`);
+    Object.assign(_jobs.find(x=>x.job_id===jobId)||{}, j);
+    _currentReport = {report_data: {company: j.target_company, mode:'status'}, quality_metrics: j.confidence_score ? {overall:j.confidence_score} : null};
+    document.getElementById('modalTitle').textContent = `Job Status — ${j.target_company}`;
+    document.getElementById('modalBody').innerHTML = renderStatusModal(j);
+    document.getElementById('reportModal').classList.add('open');
+  } catch(e) { toast('Failed: '+e.message,'error'); }
+}
+
+function renderStatusModal(j) {
+  return `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="report-topbar" style="flex-wrap:wrap;gap:10px">
+        <div>${statusBadge(j.status)}</div>
+        <div style="font-size:14px;font-weight:600">${esc(j.target_company)}</div>
+        <div style="margin-left:auto;font-size:12px;color:var(--muted)">Job ID: <code style="font-family:var(--mono)">${j.job_id.slice(0,16)}…</code></div>
+      </div>
+      ${j.error_message ? `<div style="background:var(--red-dim);border:1px solid rgba(248,81,73,.3);padding:12px;border-radius:var(--r);font-size:12px;color:var(--red)">⚠ ${esc(j.error_message)}</div>` : ''}
+      <div class="analyze-card" style="gap:8px">
+        ${infoRow('Depth', j.depth||'standard')}
+        ${infoRow('Confidence', j.confidence_score != null ? (j.confidence_score*100).toFixed(1)+'%' : '—')}
+        ${infoRow('Retries', j.retry_count||0)}
+        ${infoRow('Created', new Date(j.created_at).toLocaleString())}
+        ${j.completed_at ? infoRow('Completed', new Date(j.completed_at).toLocaleString()) : ''}
+        ${(j.delivered_to||[]).length ? infoRow('Delivered to', (j.delivered_to||[]).join(', ')) : ''}
+      </div>
+      ${j.status==='completed' ? `<button class="btn btn-primary" onclick="viewReport('${j.job_id}');closeModal()">Open Full Report →</button>` : ''}
+    </div>`;
+}
+
+function infoRow(label, value) {
+  return `<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">
+    <span style="color:var(--muted)">${label}</span>
+    <span style="font-family:var(--mono)">${esc(String(value))}</span>
+  </div>`;
+}
+
+// ── View report ──
+async function viewReport(jobId) {
+  try {
+    const reports = await apiFetch('/api/v1/reports?limit=100');
+    const r = reports.find(x=>x.job_id===jobId);
+    if (!r) { toast('Report not ready yet','error'); return; }
+    openReport(r);
+  } catch(e) { toast('Failed: '+e.message,'error'); }
+}
+
+function openReportByIndex(i) { openReport(_reports[i]); }
+
+function openReportFromData(jsonStr) { openReport(JSON.parse(jsonStr)); }
+
+function openReport(r) {
+  _currentReport = r;
+  const d = r.report_data || {};
+  const q = r.quality_metrics || d.quality_metrics || {};
+  document.getElementById('modalTitle').textContent = `Report — ${d.company||r.target_company}`;
+  document.getElementById('modalBody').innerHTML = renderReport(d, q);
+  document.getElementById('reportModal').classList.add('open');
+}
+
+function renderReport(d, q) {
+  const sections = [];
+
+  // Top bar
+  const conf = q.overall != null ? (q.overall*100).toFixed(0) : null;
+  const color = conf>=75?'var(--green)':conf>=50?'var(--amber)':'var(--red)';
+  sections.push(`
+    <div class="report-topbar">
+      <div>
+        <div class="report-company">${esc(d.company||'')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px">${esc(d.depth||'standard')} · ${new Date(d.generated_at||Date.now()).toLocaleString()}</div>
+      </div>
+      <div class="report-meta">
+        <span>📄 ${(d.summary||{}).total_sources||0} sources</span>
+        <span>🔗 ${(d.summary||{}).total_citations||0} citations</span>
+        ${conf?`<span style="color:${color};font-weight:700;font-family:var(--mono)">${conf}% confidence</span>`:''}
+      </div>
+    </div>`);
+
+  // Web-only mode note
+  if (d.mode && d.mode.includes('web-only')) {
+    sections.push(`<div style="background:var(--amber-dim);border:1px solid rgba(210,153,34,.3);padding:12px;border-radius:var(--r);font-size:12px;color:var(--amber)">
+      ⚠ Running in web-only mode — set ANTHROPIC_API_KEY or OPENAI_API_KEY for full AI analysis
+    </div>`);
+  }
+
+  // Quality metrics
+  if (q && Object.keys(q).length) {
+    sections.push(`<div class="report-card">
+      <div class="report-card-header"><div class="report-card-icon">📊</div><div class="report-card-title">Quality Metrics</div></div>
+      <div class="report-card-body">${renderMetrics(q)}</div>
+    </div>`);
+  }
+
+  // SWOT
+  if (d.swot) sections.push(renderSWOT(d.swot));
+
+  // Pricing
+  if (d.pricing) sections.push(renderPricing(d.pricing));
+
+  // Sentiment + Positioning (side by side)
+  if (d.sentiment || d.positioning) {
+    sections.push(`<div class="report-layout">${d.sentiment?renderSentiment(d.sentiment):''}${d.positioning?renderPositioning(d.positioning):''}</div>`);
+  }
+
+  // Feature gaps
+  if (d.feature_gaps && d.feature_gaps.length) sections.push(renderFeatureGaps(d.feature_gaps));
+
+  // Raw sources (web-only mode)
+  if (d.raw_sources && d.raw_sources.length) sections.push(renderRawSources(d.raw_sources));
+
+  // Citations
+  if (d.citations && d.citations.length) sections.push(renderCitations(d.citations));
+
+  return `<div style="display:flex;flex-direction:column;gap:14px">${sections.join('')}</div>`;
+}
+
+function renderMetrics(q) {
+  const metrics = [
+    ['Faithfulness',       q.faithfulness],
+    ['Answer Relevance',   q.answer_relevance],
+    ['Citation Coverage',  q.citation_coverage],
+    ['Recency',            q.recency_score],
+    ['Overall',            q.overall],
+  ].filter(([,v])=>v!=null);
+  return metrics.map(([label, val]) => {
+    const pct = (val*100).toFixed(0);
+    const col = val>=0.75?'var(--green)':val>=0.5?'var(--amber)':'var(--red)';
+    return `<div class="metric-row">
+      <div class="metric-label">${label}</div>
+      <div class="metric-bar-wrap"><div class="metric-bar" style="width:${pct}%;background:${col}"></div></div>
+      <div class="metric-val">${pct}%</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSWOT(swot) {
+  const q = (arr,cls) => `<div class="swot-cell ${cls}">
+    <div class="swot-label">${{s:'Strengths',w:'Weaknesses',o:'Opportunities',t:'Threats'}[cls]}</div>
+    <ul class="swot-list">${(arr||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+  </div>`;
+  return `<div class="report-card report-card">
+    <div class="report-card-header"><div class="report-card-icon">⚡</div><div class="report-card-title">SWOT Analysis</div></div>
+    <div class="report-card-body">
+      <div class="swot-grid">${q(swot.strengths,'s')}${q(swot.weaknesses,'w')}${q(swot.opportunities,'o')}${q(swot.threats,'t')}</div>
+    </div>
+  </div>`;
+}
+
+function renderPricing(pricing) {
+  const model = pricing.pricing_model||'unknown';
+  const tags = [
+    pricing.free_tier     ? '✓ Free tier'      : '✗ No free tier',
+    pricing.trial_available ? '✓ Trial available' : '✗ No trial',
+    'Model: ' + model,
+  ];
+  const tiers = (pricing.tiers||[]).map(t => `<div class="tier-item">
+    <div>
+      <div class="tier-name">${esc(t.name||'')}</div>
+      <div class="tier-features">${(t.features||[]).slice(0,4).map(f=>`<span class="tier-feat-tag">${esc(f)}</span>`).join('')}</div>
+    </div>
+    <div style="text-align:right">
+      <div class="tier-price">${t.price===0?'Free':'$'+t.price}</div>
+      <div class="tier-period">per ${esc(t.period||'month')}</div>
+    </div>
+  </div>`).join('');
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">💰</div><div class="report-card-title">Pricing Intelligence</div></div>
+    <div class="report-card-body">
+      <div class="tag-list" style="margin-bottom:12px">${tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>
+      <div class="tier-row">${tiers||'<div style="color:var(--muted);font-size:12px">No pricing tiers extracted</div>'}</div>
+    </div>
+  </div>`;
+}
+
+function renderSentiment(s) {
+  const score = s.overall_score||0;
+  const pct   = ((score+1)/2*100).toFixed(0);
+  const col   = score>=0.3?'var(--green)':score<=-0.3?'var(--red)':'var(--amber)';
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">💬</div><div class="report-card-title">Customer Sentiment</div></div>
+    <div class="report-card-body">
+      <div class="sentiment-score">
+        <div class="sentiment-num" style="color:${col}">${score>=0?'+':''}${score.toFixed(2)}</div>
+        <div style="flex:1">
+          <div class="sentiment-bar-wrap"><div class="sentiment-bar" style="width:${pct}%;background:${col}"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">${s.review_count||0} reviews analyzed</div>
+        </div>
+      </div>
+      <div class="theme-row">
+        ${(s.positive_themes||[]).slice(0,3).map(t=>`<div class="theme-item"><div class="theme-dot" style="background:var(--green)"></div>${esc(t)}</div>`).join('')}
+        ${(s.negative_themes||[]).slice(0,3).map(t=>`<div class="theme-item"><div class="theme-dot" style="background:var(--red)"></div>${esc(t)}</div>`).join('')}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderPositioning(p) {
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">🎯</div><div class="report-card-title">Market Positioning</div></div>
+    <div class="report-card-body" style="display:flex;flex-direction:column;gap:12px">
+      ${p.icp?`<div><div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500">Ideal Customer Profile</div><div style="font-size:13px">${esc(p.icp)}</div></div>`:''}
+      ${(p.differentiators||[]).length?`<div><div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500">Differentiators</div><div class="tag-list">${p.differentiators.slice(0,5).map(d=>`<span class="tag">${esc(d)}</span>`).join('')}</div></div>`:''}
+      ${(p.target_verticals||[]).length?`<div><div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500">Target Verticals</div><div class="tag-list">${p.target_verticals.map(v=>`<span class="tag">${esc(v)}</span>`).join('')}</div></div>`:''}
+      ${(p.key_messages||[]).length?`<div><div style="font-size:11px;color:var(--muted);margin-bottom:5px;font-weight:500">Key Messages</div>${p.key_messages.slice(0,3).map(m=>`<div style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--border)">"${esc(m)}"</div>`).join('')}</div>`:''}
+    </div>
+  </div>`;
+}
+
+function renderFeatureGaps(gaps) {
+  const items = (gaps||[]).slice(0,15).map(g => `<div class="gap-item">
+    <span class="gap-priority ${esc(g.priority||'medium')}">${(g.priority||'med').toUpperCase()}</span>
+    <div style="flex:1">
+      <div class="gap-name">${esc(g.feature||'')}</div>
+      <div class="gap-evidence">${esc(g.evidence||'')}</div>
+    </div>
+    <div class="gap-has" style="color:${g.competitor_has?'var(--green)':'var(--red)'}">${g.competitor_has?'✓ Has it':'✗ Missing'}</div>
+  </div>`).join('');
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">🔍</div><div class="report-card-title">Feature Gap Analysis (${gaps.length})</div></div>
+    <div class="report-card-body">${items}</div>
+  </div>`;
+}
+
+function renderRawSources(sources) {
+  const items = (sources||[]).slice(0,15).map(s=>`<div class="source-item">
+    <span class="source-type st-web">web</span>
+    <div class="source-url"><a href="${esc(s.url||'')}" target="_blank" rel="noopener">${esc(s.title||s.url||'')}</a></div>
+  </div>`).join('');
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">📡</div><div class="report-card-title">Sources (${sources.length})</div></div>
+    <div class="report-card-body">${items}</div>
+  </div>`;
+}
+
+function renderCitations(citations) {
+  if (!citations.length) return '';
+  const items = citations.slice(0,12).map(c=>`<div class="source-item">
+    <div style="flex:1;font-size:12px">${esc((c.claim||'').slice(0,100))}${c.claim&&c.claim.length>100?'…':''}</div>
+    <div class="source-url" style="max-width:200px"><a href="${esc(c.source_url||'')}" target="_blank" rel="noopener">${esc(c.source_title||c.source_url||'')}</a></div>
+    <span style="font-family:var(--mono);font-size:10px;color:var(--muted)">${((c.confidence||0)*100).toFixed(0)}%</span>
+  </div>`).join('');
+  return `<div class="report-card">
+    <div class="report-card-header"><div class="report-card-icon">🔗</div><div class="report-card-title">Citations (${citations.length})</div></div>
+    <div class="report-card-body">${items}</div>
+  </div>`;
+}
+
+// ── Dashboard ──
+async function loadDashboard() {
+  try {
+    const h = await apiFetch('/health');
+    document.getElementById('dashApiStatus').textContent = h.status==='ok'?'✓ Online':'✗ Offline';
+    document.getElementById('dashApiStatus').style.color = h.status==='ok'?'var(--green)':'var(--red)';
+    document.getElementById('dashLlm').textContent = h.llm_provider||'—';
+    document.getElementById('dashVs').textContent = h.vector_store||'—';
+    document.getElementById('dashDb').textContent = h.database||'—';
+
+    const rows = [
+      ['Tavily Search',  'Web search', h.has_llm?'active':'needs key'],
+      ['OpenAI',         'Embeddings', h.has_vector_store?'active':'limited'],
+      ['Pinecone',       'Vector store', h.has_vector_store?'active':'using memory'],
+      ['LLM Provider',   'AI analysis', h.has_llm?'active '+h.llm_provider:'no key set'],
+      ['PostgreSQL/SQLite','Database', h.database||'unknown'],
+    ];
+    document.getElementById('serviceTable').innerHTML = rows.map(([name,role,status])=>`<tr>
+      <td><strong>${name}</strong></td>
+      <td style="color:var(--muted)">${role}</td>
+      <td>${status.includes('active')?
+        `<span class="badge badge-completed">${status}</span>`:
+        `<span class="badge badge-pending">${status}</span>`}</td>
+    </tr>`).join('');
+  } catch(e) {
+    document.getElementById('dashApiStatus').textContent = '✗ Offline';
+    document.getElementById('dashApiStatus').style.color = 'var(--red)';
+  }
+}
+
+// ── Utilities ──
+function statusBadge(status) {
+  const cfg = {
+    pending:   ['badge-pending',  '<span class="badge-pulse"></span>', 'Pending'],
+    running:   ['badge-running',  '<span class="badge-pulse"></span>', 'Running'],
+    completed: ['badge-completed','✓', 'Completed'],
+    failed:    ['badge-failed',   '✗', 'Failed'],
+    retrying:  ['badge-running',  '↻', 'Retrying'],
+  };
+  const [cls, icon, label] = cfg[status]||cfg.pending;
+  return `<span class="badge ${cls}">${icon} ${label}</span>`;
+}
+
+function reltime(ts) {
+  if (!ts) return '—';
+  const diff = (Date.now() - new Date(ts)) / 1000;
+  if (diff < 60)   return Math.floor(diff)+'s ago';
+  if (diff < 3600) return Math.floor(diff/60)+'m ago';
+  if (diff < 86400)return Math.floor(diff/3600)+'h ago';
+  return new Date(ts).toLocaleDateString();
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function updateBadge(id, count) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = count;
+}
+
+function toast(msg, type='info') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+
+function closeModal() {
+  document.getElementById('reportModal').classList.remove('open');
+}
+
+function downloadJSON() {
+  if (!_currentReport) return;
+  const blob = new Blob([JSON.stringify(_currentReport, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `report-${(_currentReport.report_data||{}).company||'unknown'}-${Date.now()}.json`;
+  a.click();
+}
+
+function saveSettings() {
+  const url = document.getElementById('apiUrlInput').value.trim().replace(/\/$/, '');
+  if (!url) return;
+  API = url;
+  localStorage.setItem('ca_api_url', url);
+  document.getElementById('apiUrlBadge').textContent = url.replace('http://','').replace('https://','');
+  document.getElementById('settingsModal').classList.remove('open');
+  checkHealth();
+  toast('API URL updated — checking connection…', 'info');
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if(e.target === el) el.classList.remove('open'); });
+});
+
+// Enter key on company input
+document.getElementById('companyInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitAnalysis();
+});
+</script>
+</body>
+</html>
